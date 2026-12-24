@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev --hostname 0.0.0.0 --webpack",
     "build": "next build --webpack",
+    "postbuild": "node scripts/fix-static-export.mjs",
     "start": "next start --hostname 0.0.0.0"
   },
   "dependencies": {
