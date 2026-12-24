@@ -1,16 +1,10 @@
-node_modules
-.next
-out
-
-.env
-.env.*
-!.env.example
-
-.vercel
+node_modules/
+.next/
+out/
 *.log
+.env*
+.DS_Store
+*.tsbuildinfo
+next-env.d.ts
 
-
-tsconfig.tsbuildinfo
-
-# Private, unfinished release drafts
-/github-profile-proposals/
+.npm-cache/
