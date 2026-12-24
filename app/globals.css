@@ -1298,6 +1298,103 @@ button {
   margin-bottom: 4px;
 }
 
+/* ---------- Responsive CRT presentation ---------- */
+/* Compact mode is the inverse of the verified immersive reference condition.
+   Presentation changes here only: immersive scene values remain untouched. */
+@media (width < 1000px), (aspect-ratio < 6/5) {
+  html,
+  body {
+    height: 100%;
+  }
+
+  @supports (height: 100dvh) {
+    html,
+    body,
+    .crt-viewport {
+      height: 100dvh;
+    }
+  }
+
+  .crt-viewport {
+    position: fixed;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--screen);
+  }
+
+  .crt-scene {
+    position: absolute;
+    inset: 30px;
+    width: auto;
+    height: auto;
+    background: var(--screen);
+    transform: none;
+    transform-origin: 50% 50%;
+    transition: none;
+    will-change: auto;
+  }
+
+  .crt-environment,
+  .crt-lamp-hotspot,
+  .crt-stand,
+  .crt-control-deck,
+  .crt-zoom-panel {
+    display: none !important;
+  }
+
+  .crt-stage {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+    border-radius: 18px;
+    background: #020b14;
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 182, 72, 0.14),
+      inset 0 5px 14px rgba(0, 0, 0, 0.72),
+      0 0 0 1px rgba(62, 47, 30, 0.55),
+      0 12px 32px rgba(0, 0, 0, 0.28);
+  }
+
+  .crt-scene[data-environment="night"] .crt-stage {
+    --chassis-plastic: #020b14;
+    background: #020b14;
+  }
+
+  .crt-casing-grain,
+  .crt-bezel-recess,
+  .crt-brand {
+    display: none;
+  }
+
+  .crt-screen {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+    border-radius: 14px;
+    box-shadow:
+      inset 0 3px 12px rgba(0, 0, 0, 0.65),
+      inset 0 0 0 1px rgba(18, 12, 7, 0.8),
+      0 0 0 1px rgba(255, 182, 72, 0.14);
+  }
+}
+
+@media (width < 810px) {
+  .crt-scene {
+    inset: 12px;
+  }
+
+  .crt-stage,
+  .crt-screen {
+    border-radius: 10px;
+  }
+}
+
 /* ---------- Print (CV) ---------- */
 @media print {
   html, body, .crt-viewport {
