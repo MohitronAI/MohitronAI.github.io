@@ -1577,6 +1577,143 @@ button {
   }
 }
 
+/* ---------- Compact shared application window ---------- */
+@media (width < 1000px), (aspect-ratio < 6/5) {
+  .crt-window {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    top: 14px;
+    bottom: 72px;
+    width: auto;
+    height: auto;
+    min-height: 0;
+  }
+
+  .crt-window.crt-window-full {
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: auto;
+    height: auto;
+  }
+
+  .window-bar {
+    height: 68px;
+  }
+
+  .window-title {
+    min-width: 0;
+  }
+
+  .window-title > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .window-crumbs {
+    max-width: 100%;
+  }
+
+  .window-scroll {
+    min-height: 0;
+    padding: 18px 20px 0;
+  }
+
+  .window-foot {
+    height: 43px;
+    min-height: 43px;
+    padding: 0 20px;
+  }
+
+  .foot-right {
+    min-width: 0;
+  }
+
+  .foot-right > * {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .crt-mini-window {
+    left: 12px;
+    bottom: 70px;
+    max-width: calc(100% - 24px);
+  }
+}
+
+@media (width < 810px) {
+  .crt-window {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    top: 8px;
+    bottom: 66px;
+    width: auto;
+    height: auto;
+  }
+
+  .crt-window.crt-window-full {
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: auto;
+    height: auto;
+  }
+
+  .window-bar {
+    height: 64px;
+    padding: 6px 8px 0;
+  }
+
+  .window-title {
+    gap: 6px;
+  }
+
+  .window-crumbs {
+    gap: 8px;
+    margin-top: 4px;
+    font-size: 14px;
+  }
+
+  .win-controls {
+    flex: 0 0 auto;
+    gap: 4px;
+  }
+
+  .win-ctrl {
+    width: 29px;
+    height: 29px;
+  }
+
+  .window-scroll {
+    padding: 14px 12px 0;
+  }
+
+  .window-foot {
+    height: 46px;
+    min-height: 46px;
+    gap: 8px;
+    padding: 0 12px;
+  }
+
+  .window-foot .ghost-btn {
+    flex: 0 0 auto;
+  }
+
+  .crt-mini-window {
+    left: 8px;
+    bottom: 66px;
+    width: min(300px, calc(100% - 16px));
+  }
+}
+
 /* ---------- Print (CV) ---------- */
 @media print {
   html, body, .crt-viewport {

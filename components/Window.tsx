@@ -19,8 +19,7 @@ export default function Window({ title, children, footRight }: WindowProps) {
 
   return (
     <section
-      className="crt-window"
-      style={mode === "full" ? { left: 0, top: 0, width: 998, height: 702 } : undefined}
+      className={`crt-window${mode === "full" ? " crt-window-full" : ""}`}
       aria-label={title}
     >
       <div className="window-bar">
