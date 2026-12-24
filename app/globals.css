@@ -736,6 +736,18 @@ button {
   text-shadow: 0 0 8px rgba(255, 182, 72, 0.45);
 }
 
+/* ---------- Unified responsive CRT presentation variables ---------- */
+:root {
+  --compact-bezel: 30px;
+  --phone-bezel: 12px;
+  --compact-taskbar-clearance: 72px;
+  --phone-taskbar-clearance: 66px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+
 /* ---------- Compact responsive desktop ---------- */
 @media (width < 1000px), (aspect-ratio < 6/5) {
   .desktop {
@@ -749,11 +761,13 @@ button {
     position: relative;
     left: auto;
     top: auto;
-    width: min(100%, 430px);
+    width: min(100%, 520px);
     margin: 0;
-    grid-template-columns: repeat(2, minmax(90px, 1fr));
-    grid-auto-rows: clamp(96px, 13vh, 118px);
-    gap: clamp(4px, 1.2vw, 12px) clamp(16px, 5vw, 52px);
+    justify-self: center;
+    grid-template-columns: repeat(3, minmax(76px, 1fr));
+    grid-template-rows: repeat(2, minmax(96px, 112px));
+    grid-auto-rows: minmax(96px, 112px);
+    gap: clamp(4px, 1.2vh, 10px) clamp(6px, 3vw, 18px);
   }
 
   .desktop-icon {
@@ -794,16 +808,6 @@ button {
     width: 100%;
     margin-top: clamp(14px, 2.5vh, 24px);
     text-align: center;
-  }
-}
-
-@media (width < 1000px) and (min-width: 810px), (aspect-ratio < 6/5) and (min-width: 810px) {
-  .desktop {
-    align-items: start;
-  }
-
-  .desktop-icons {
-    justify-self: start;
   }
 }
 
@@ -954,14 +958,19 @@ button {
 
 @media (width < 810px) {
   .crt-taskbar {
-    height: 58px;
+    height: calc(58px + var(--safe-bottom));
+    padding:
+      0
+      calc(clamp(6px, 2vw, 12px) + var(--safe-right))
+      var(--safe-bottom)
+      calc(clamp(6px, 2vw, 12px) + var(--safe-left));
     gap: clamp(2px, 1vw, 6px);
-    padding: 0 clamp(6px, 2vw, 12px);
   }
 
   .taskbar-apps {
     min-width: 0;
     flex: 1 1 auto;
+    flex-shrink: 1;
     justify-content: space-between;
     gap: clamp(2px, 1vw, 5px);
   }
@@ -969,6 +978,7 @@ button {
   .taskbar-app {
     width: clamp(32px, 9.5vw, 40px);
     height: clamp(32px, 9.5vw, 40px);
+    flex: 0 0 clamp(32px, 9.5vw, 40px);
   }
 
   .taskbar-app svg {
@@ -1489,28 +1499,30 @@ button {
     height: 100%;
   }
 
-  @supports (height: 100dvh) {
-    html,
-    body,
-    .crt-viewport {
-      height: 100dvh;
-    }
-  }
-
   .crt-viewport {
     position: fixed;
-    inset: 0;
+    inset:
+      var(--safe-top)
+      var(--safe-right)
+      var(--safe-bottom)
+      var(--safe-left);
     display: block;
-    width: 100%;
+    width: auto;
     height: 100%;
     min-height: 0;
     overflow: hidden;
     background: var(--screen);
   }
 
+  @supports (height: 100dvh) {
+    .crt-viewport {
+      height: 100dvh;
+    }
+  }
+
   .crt-scene {
     position: absolute;
-    inset: 30px;
+    inset: var(--compact-bezel);
     width: auto;
     height: auto;
     background: var(--screen);
@@ -1568,7 +1580,7 @@ button {
 
 @media (width < 810px) {
   .crt-scene {
-    inset: 12px;
+    inset: var(--phone-bezel);
   }
 
   .crt-stage,
@@ -1584,7 +1596,7 @@ button {
     left: 14px;
     right: 14px;
     top: 14px;
-    bottom: 72px;
+    bottom: var(--compact-taskbar-clearance);
     width: auto;
     height: auto;
     min-height: 0;
@@ -1642,7 +1654,7 @@ button {
 
   .crt-mini-window {
     left: 12px;
-    bottom: 70px;
+    bottom: calc(var(--compact-taskbar-clearance) - 2px);
     max-width: calc(100% - 24px);
   }
 }
@@ -1653,7 +1665,7 @@ button {
     left: 8px;
     right: 8px;
     top: 8px;
-    bottom: 66px;
+    bottom: calc(var(--phone-taskbar-clearance) + var(--safe-bottom));
     width: auto;
     height: auto;
   }
@@ -1709,7 +1721,7 @@ button {
 
   .crt-mini-window {
     left: 8px;
-    bottom: 66px;
+    bottom: calc(var(--phone-taskbar-clearance) + var(--safe-bottom));
     width: min(300px, calc(100% - 16px));
   }
 }
