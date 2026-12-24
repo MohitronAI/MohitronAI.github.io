@@ -57,7 +57,7 @@ export default function CRTShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || "/";
   const title = pageTitles[pathname] ?? "Desktop";
   const [viewport, setViewport] = useState({ w: 1280, h: 800, baseScale: 1 });
-  const [zoom, setZoom] = useState(1);
+  const [zoom, setZoom] = useState(zoomSteps.length - 1);
   const [power, setPower] = useState(true);
   const [booted, setBooted] = useState(false);
   const [flash, setFlash] = useState(false);
@@ -161,10 +161,26 @@ export default function CRTShell({ children }: { children: React.ReactNode }) {
   };
 
   const screenMidY = 40 + 702 / 2;
+  const screenWidth = 998;
+  const screenHeight = 702;
   const originX = viewport.w / 2;
   const originY = viewport.h * 0.14 + viewport.baseScale * screenMidY;
   const minScale = Math.max(0.2, viewport.baseScale * zoomSteps[0]);
-  const sceneScale = Math.max(0.2, viewport.baseScale * zoomSteps[zoom]);
+
+  // At maximum zoom, fit the complete usable CRT screen inside the viewport.
+  // This is a projected-bounds clamp, not a change to the four existing zoom multipliers.
+  const screenMargin = 18;
+  const projectedScreenWidthLimit = Math.max(1, viewport.w - screenMargin * 2);
+  const projectedScreenHeightLimit = Math.max(1, viewport.h - screenMargin * 2);
+  const viewportSafeMaxScale = Math.min(
+    projectedScreenWidthLimit / screenWidth,
+    projectedScreenHeightLimit / screenHeight
+  );
+  const maximumZoomScale = viewportSafeMaxScale;
+  const requestedSceneScale = viewport.baseScale * zoomSteps[zoom];
+  const sceneScale = zoom === zoomSteps.length - 1
+    ? Math.max(0.2, Math.min(requestedSceneScale, maximumZoomScale))
+    : Math.max(0.2, requestedSceneScale);
   // Scene box is oversized around the screen center so its background always covers the viewport.
   const sceneWidth = (viewport.w / minScale) * 1.01;
   const sceneHeight = ((2 * Math.max(originY, viewport.h - originY)) / minScale) * 1.01;
