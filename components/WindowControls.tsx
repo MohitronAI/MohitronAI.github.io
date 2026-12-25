@@ -2,28 +2,25 @@
 
 type Props = {
   onMinimize: () => void;
-  onRestore: () => void;
+  onToggleSize: () => void;
   onClose: () => void;
-  restoreLabel: string;
+  maximized: boolean;
   closeLabel: string;
-  compact?: boolean;
 };
 
 export default function WindowControls({
   onMinimize,
-  onRestore,
+  onToggleSize,
   onClose,
-  restoreLabel,
+  maximized,
   closeLabel,
-  compact = false,
 }: Props) {
-  const size = compact ? 26 : 29;
+  const sizeLabel = maximized ? "Restore down" : "Maximize";
   return (
     <div className="win-controls" role="group" aria-label="Window controls">
       <button
         type="button"
         className="win-ctrl"
-        style={{ width: size, height: size }}
         aria-label="Minimize"
         title="Minimize"
         onClick={onMinimize}
@@ -35,20 +32,21 @@ export default function WindowControls({
       <button
         type="button"
         className="win-ctrl"
-        style={{ width: size, height: size }}
-        aria-label={restoreLabel}
-        title={restoreLabel}
-        onClick={onRestore}
+        aria-label={sizeLabel}
+        title={sizeLabel}
+        onClick={onToggleSize}
       >
         <svg viewBox="0 0 16 16" width="12" height="12" shapeRendering="crispEdges" aria-hidden="true">
-          <rect x="2" y="2" width="8" height="8" fill="none" stroke="currentColor" strokeWidth="1.5" />
-          <rect x="6" y="6" width="8" height="8" fill="none" stroke="currentColor" strokeWidth="1.5" />
+          {maximized ? (
+            <path d="M6 6V3h7v7h-3M3 6h7v7H3z" fill="none" stroke="currentColor" strokeWidth="1.5" />
+          ) : (
+            <rect x="3" y="3" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="1.5" />
+          )}
         </svg>
       </button>
       <button
         type="button"
         className="win-ctrl win-close"
-        style={{ width: size, height: size }}
         aria-label={closeLabel}
         title={closeLabel}
         onClick={onClose}

@@ -1,13 +1,12 @@
 "use client";
 
-import Link from "next/link";
+import Link, { type LinkProps } from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { desktopIcons, profile } from "@/lib/data";
 import DesktopBackdrop from "./DesktopBackdrop";
-import MiniWindow from "./MiniWindow";
 import { DesktopGlyph } from "./PixelIcon";
-import { WindowMode, WindowUIContext } from "./WindowUIContext";
+import { type WindowSize, WindowUIContext } from "./WindowUIContext";
 
 const zoomSteps = [0.82, 1, 1.24, 1.48];
 const STAGE_WIDTH = 1094;
@@ -21,15 +20,6 @@ const pageTitles: Record<string, string> = {
   "/journal": "Journal",
   "/contact": "Contact",
   "/cv": "CV",
-};
-
-const iconForPath: Record<string, string> = {
-  "/work": "work",
-  "/about": "about",
-  "/services": "services",
-  "/journal": "journal",
-  "/contact": "contact",
-  "/cv": "cv",
 };
 
 function blip(on: boolean) {
@@ -55,19 +45,37 @@ function blip(on: boolean) {
 
 export default function CRTShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || "/";
-  const title = pageTitles[pathname] ?? "Desktop";
+  const taskbarPath = pathname.replace(/\/$/, "") || "/";
   const [viewport, setViewport] = useState({ w: 1280, h: 800, baseScale: 1 });
   const [zoom, setZoom] = useState(zoomSteps.length - 1);
   const [power, setPower] = useState(true);
   const [booted, setBooted] = useState(false);
+  const isAwake = power && booted;
   const [flash, setFlash] = useState(false);
   const [sound, setSound] = useState(false);
   const [clock, setClock] = useState("--:--");
-  const [mode, setMode] = useState<WindowMode>("normal");
+  const [windowState, setWindowState] = useState<{ pathname: string; size: WindowSize; minimized: boolean }>({
+    pathname: taskbarPath,
+    size: "normal",
+    minimized: false,
+  });
   const [brightness, setBrightness] = useState(1);
   const [contrast, setContrast] = useState(1);
   const [environment, setEnvironment] = useState<"day" | "night">("day");
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mainRef = useRef<HTMLElement>(null);
+  const coverRef = useRef<HTMLDivElement>(null);
+  const wakeButtonRef = useRef<HTMLButtonElement>(null);
+  const wakeStarted = useRef(false);
+  const wakeKey = useRef<string | null>(null);
+  const focusMainOnWake = useRef(false);
+  const previousPathname = useRef(pathname);
+  const currentShortcutRef = useRef<HTMLAnchorElement>(null);
+
+  // A different route starts a new window before rendering its content.
+  if (windowState.pathname !== taskbarPath) {
+    setWindowState({ pathname: taskbarPath, size: "normal", minimized: false });
+  }
 
   useLayoutEffect(() => {
     try {
@@ -110,13 +118,25 @@ export default function CRTShell({ children }: { children: React.ReactNode }) {
     return () => clearInterval(id);
   }, []);
 
-  // Every route starts with its window open in the standard frame.
   useEffect(() => {
-    setMode("normal");
+    if (previousPathname.current !== pathname) {
+      previousPathname.current = pathname;
+      mainRef.current?.focus({ preventScroll: true });
+    }
   }, [pathname]);
 
-  const wake = useCallback(() => {
+  const startWake = useCallback((automatic: boolean) => {
+    if (wakeStarted.current) return;
+    wakeStarted.current = true;
+
+    const activeElement = document.activeElement;
+    const coverHadFocus = coverRef.current?.contains(activeElement) ?? false;
+    if (coverHadFocus && activeElement instanceof HTMLElement) activeElement.blur();
+    focusMainOnWake.current = !automatic || coverHadFocus;
+
     setBooted(true);
+    if (automatic) return;
+
     setPower(true);
     setFlash(true);
     blip(sound);
@@ -124,27 +144,81 @@ export default function CRTShell({ children }: { children: React.ReactNode }) {
     timerRef.current = setTimeout(() => setFlash(false), 480);
   }, [sound]);
 
+  const wake = useCallback(() => startWake(false), [startWake]);
+
   const powerOff = useCallback(() => {
+    wakeStarted.current = false;
     setPower(false);
     setBooted(false);
-    setMode("normal");
   }, []);
+
+  useLayoutEffect(() => {
+    if (!power) {
+      wakeButtonRef.current?.focus({ preventScroll: true });
+    } else if (isAwake && focusMainOnWake.current) {
+      focusMainOnWake.current = false;
+      mainRef.current?.focus({ preventScroll: true });
+    }
+  }, [power, isAwake]);
 
   // Auto-wake shortly after load, like the reference CRT intro.
   useEffect(() => {
-    const id = setTimeout(() => setBooted(true), 700);
+    if (!power || isAwake) return;
+    const id = setTimeout(() => startWake(true), 700);
     return () => clearTimeout(id);
-  }, []);
+  }, [power, isAwake, startWake]);
 
   useEffect(() => {
-    if (booted || !power) return;
-    const onKey = () => wake();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [booted, power, wake]);
+    const cancelKey = (event: KeyboardEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+    };
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+      const key = event.code || event.key;
+      if (wakeKey.current === key) {
+        if (event.repeat) {
+          cancelKey(event);
+          return;
+        }
+        wakeKey.current = null;
+      }
+      if (wakeStarted.current || (event.key.length !== 1 && event.key !== "Enter")) return;
+
+      // Repeats must not activate the newly focused wake button after power-off.
+      if (event.repeat) {
+        cancelKey(event);
+        return;
+      }
+      if (
+        (event.key === "Enter" || event.key === " ") &&
+        event.target instanceof Element &&
+        event.target.closest("button, a[href], input") &&
+        !(event.key === "Enter" && event.target.closest(".wake-key, .crt-power"))
+      ) return;
+
+      wakeKey.current = key;
+      cancelKey(event);
+      wake();
+    };
+
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (wakeKey.current !== (event.code || event.key)) return;
+      wakeKey.current = null;
+      if (!event.ctrlKey && !event.metaKey && !event.altKey) cancelKey(event);
+    };
+
+    window.addEventListener("keydown", onKeyDown, true);
+    window.addEventListener("keyup", onKeyUp, true);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown, true);
+      window.removeEventListener("keyup", onKeyUp, true);
+    };
+  }, [wake]);
 
   const togglePower = () => {
-    if (power && booted) powerOff();
+    if (isAwake) powerOff();
     else wake();
   };
 
@@ -222,11 +296,24 @@ export default function CRTShell({ children }: { children: React.ReactNode }) {
     "--lamp-height": `${lampVisibleHeight * backgroundScale}px`,
     "--stand-visible-bottom": `${standVisibleBottomOffset}px`,
   } as React.CSSProperties;
-  const fullScreen = mode === "full" && pathname !== "/";
-  const isMin = mode === "minimized" && pathname !== "/";
+  const { size, minimized } = windowState;
+  const appWindowOpen = !minimized && desktopIcons.some((item) => item.href === taskbarPath);
+  const taskbarTitle = pageTitles[taskbarPath] ?? "Desktop";
+  const restoreMinimizedWindow: NonNullable<LinkProps["onNavigate"]> = (event) => {
+    event.preventDefault();
+    setWindowState((current) => ({ ...current, minimized: false }));
+  };
   const ui = {
-    mode,
-    setMode,
+    size,
+    minimized,
+    toggleWindowSize: () => setWindowState((current) => ({
+      ...current,
+      size: current.size === "normal" ? "maximized" : "normal",
+    })),
+    minimizeWindow: () => {
+      currentShortcutRef.current?.focus({ preventScroll: true });
+      setWindowState((current) => ({ ...current, minimized: true }));
+    },
     powerOff,
     wake,
     zoom,
@@ -275,15 +362,15 @@ export default function CRTShell({ children }: { children: React.ReactNode }) {
               } as React.CSSProperties
             }
           >
-            <div
-              className="crt-content"
-              style={{ position: "absolute", inset: 0, zIndex: 10 }}
-              inert={!(power && booted)}
-            >
-              <main id="main" style={{ position: "absolute", inset: 0 }}>
-                {isMin && <DesktopBackdrop />}
+            <div className="crt-content" inert={!isAwake}>
+              <main id="main" className="crt-main" ref={mainRef} tabIndex={-1}>
+                <div className="crt-desktop-layer" inert={appWindowOpen}>
+                  <DesktopBackdrop
+                    minimizedHref={minimized ? taskbarPath : undefined}
+                    onRestore={restoreMinimizedWindow}
+                  />
+                </div>
                 {children}
-                {isMin && <MiniWindow title={title} iconId={iconForPath[pathname] ?? "work"} />}
               </main>
             </div>
 
@@ -292,87 +379,88 @@ export default function CRTShell({ children }: { children: React.ReactNode }) {
             <div className="crt-overlay crt-vignette" aria-hidden="true" />
             <div className="crt-glass-glare" aria-hidden="true" />
 
-            {power && booted && !fullScreen && (
+            {isAwake && (
               <div className="crt-taskbar">
-                <div className="taskbar-apps" aria-label="Open a window">
+                <nav className="taskbar-apps" aria-label="Application shortcuts">
                   {desktopIcons.map((item) => {
-                    const isCurrent = pathname === item.href;
-                    const isMinApp = isCurrent && isMin;
+                    const isCurrent = taskbarPath === item.href;
+                    const isMinApp = isCurrent && minimized;
                     return (
                       <Link
                         key={item.id}
+                        ref={isCurrent ? currentShortcutRef : undefined}
                         href={item.href}
-                        className={`taskbar-app${isCurrent ? " current" : ""}${isMinApp ? " minimized" : ""}`}
-                        aria-label={isMinApp ? `Restore ${item.label} window` : item.aria}
+                        className={`taskbar-app${isMinApp ? " minimized" : ""}`}
+                        aria-label={isMinApp ? `Restore ${item.label} window (minimized)` : item.aria}
                         aria-current={isCurrent ? "page" : undefined}
                         title={isMinApp ? `Restore ${item.label}` : item.label}
-                        onClick={(event) => {
-                          if (isMinApp) {
-                            event.preventDefault();
-                            setMode("normal");
-                          }
-                        }}
+                        onNavigate={isMinApp ? restoreMinimizedWindow : undefined}
                       >
                         <DesktopGlyph id={item.id} />
                       </Link>
                     );
                   })}
+                </nav>
+                <div className="taskbar-status-group">
+                  <span className="taskbar-now">
+                    {taskbarPath === "/"
+                      ? `Now: ${profile.role}`
+                      : minimized
+                      ? `Minimized: ${taskbarTitle}`
+                      : `Now: ${taskbarTitle}`}
+                  </span>
+                  <span className="taskbar-status">{profile.booking}</span>
                 </div>
-                <span className="taskbar-now">
-                  {pathname === "/"
-                    ? `Now: ${profile.role}`
-                    : isMin
-                    ? `Minimized: ${title}`
-                    : `Now: ${title}`}
-                </span>
-                <span className="taskbar-status">{profile.booking}</span>
-                <button
-                  type="button"
-                  className="taskbar-sound"
-                  aria-label={sound ? "Turn the sound off" : "Turn the sound on"}
-                  aria-pressed={sound}
-                  onClick={() => setSound((s) => !s)}
-                  title={sound ? "Sound on" : "Sound off"}
-                >
-                  <svg viewBox="0 0 16 16" width="18" height="18" shapeRendering="crispEdges" aria-hidden="true">
-                    <g fill="currentColor">
-                      <rect x="2" y="6" width="3" height="4" />
-                      <rect x="5" y="5" width="2" height="6" />
-                      {sound ? (
-                        <>
-                          <rect x="9" y="4" width="1" height="2" />
-                          <rect x="11" y="3" width="1" height="1" />
-                          <rect x="11" y="6" width="1" height="4" />
-                          <rect x="11" y="12" width="1" height="1" />
-                          <rect x="9" y="10" width="1" height="2" />
-                        </>
-                      ) : (
-                        <>
-                          <rect x="9" y="5" width="1" height="1" />
-                          <rect x="11" y="7" width="1" height="1" />
-                          <rect x="13" y="9" width="1" height="1" />
-                          <rect x="9" y="10" width="1" height="1" />
-                          <rect x="11" y="8" width="1" height="1" />
-                          <rect x="13" y="6" width="1" height="1" />
-                        </>
-                      )}
-                    </g>
-                  </svg>
-                </button>
-                <span className="taskbar-clock" aria-label={`Time ${clock}`}>
-                  {clock}
-                </span>
+                <div className="taskbar-controls">
+                  <button
+                    type="button"
+                    className="taskbar-sound"
+                    aria-label={sound ? "Turn the sound off" : "Turn the sound on"}
+                    aria-pressed={sound}
+                    onClick={() => setSound((s) => !s)}
+                    title={sound ? "Sound on" : "Sound off"}
+                  >
+                    <svg viewBox="0 0 16 16" width="18" height="18" shapeRendering="crispEdges" aria-hidden="true">
+                      <g fill="currentColor">
+                        <rect x="2" y="6" width="3" height="4" />
+                        <rect x="5" y="5" width="2" height="6" />
+                        {sound ? (
+                          <>
+                            <rect x="9" y="4" width="1" height="2" />
+                            <rect x="11" y="3" width="1" height="1" />
+                            <rect x="11" y="6" width="1" height="4" />
+                            <rect x="11" y="12" width="1" height="1" />
+                            <rect x="9" y="10" width="1" height="2" />
+                          </>
+                        ) : (
+                          <>
+                            <rect x="9" y="5" width="1" height="1" />
+                            <rect x="11" y="7" width="1" height="1" />
+                            <rect x="13" y="9" width="1" height="1" />
+                            <rect x="9" y="10" width="1" height="1" />
+                            <rect x="11" y="8" width="1" height="1" />
+                            <rect x="13" y="6" width="1" height="1" />
+                          </>
+                        )}
+                      </g>
+                    </svg>
+                  </button>
+                  <span className="taskbar-clock" aria-label={`Time ${clock}`}>
+                    {clock}
+                  </span>
+                </div>
               </div>
             )}
 
             {flash && <div className="crt-flash" aria-hidden="true" />}
             <div
-              className={`crt-cover${power && booted ? " off" : ""}`}
-              aria-hidden={power && booted}
+              ref={coverRef}
+              className={`crt-cover${isAwake ? " off" : ""}`}
+              inert={isAwake}
             >
               <div className="wake-hint">
                 <span>Press any key or the power button</span>
-                <button type="button" className="wake-key" onClick={wake}>
+                <button type="button" className="wake-key" ref={wakeButtonRef} onClick={wake}>
                   Power on
                 </button>
               </div>

@@ -2,11 +2,13 @@
 
 import { createContext, useContext } from "react";
 
-export type WindowMode = "normal" | "minimized" | "full";
+export type WindowSize = "normal" | "maximized";
 
 export type WindowUI = {
-  mode: WindowMode;
-  setMode: (m: WindowMode) => void;
+  size: WindowSize;
+  minimized: boolean;
+  toggleWindowSize: () => void;
+  minimizeWindow: () => void;
   powerOff: () => void;
   wake: () => void;
   zoom: number;

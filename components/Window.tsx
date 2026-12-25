@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useLayoutEffect, useRef } from "react";
 import WindowControls from "./WindowControls";
 import { useWindowUI } from "./WindowUIContext";
 
@@ -13,31 +14,52 @@ type WindowProps = {
 
 export default function Window({ title, children, footRight }: WindowProps) {
   const router = useRouter();
-  const { mode, setMode } = useWindowUI();
+  const { size, minimized, toggleWindowSize, minimizeWindow } = useWindowUI();
+  const windowRef = useRef<HTMLElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const savedScrollTop = useRef<number | null>(null);
+  const wasMinimized = useRef(minimized);
+  const maximized = size === "maximized";
 
-  if (mode === "minimized") return null;
+  useLayoutEffect(() => {
+    if (!minimized && scrollRef.current && savedScrollTop.current !== null) {
+      scrollRef.current.scrollTop = savedScrollTop.current;
+      savedScrollTop.current = null;
+    }
+    if (!minimized && wasMinimized.current) {
+      windowRef.current?.focus({ preventScroll: true });
+    }
+    wasMinimized.current = minimized;
+  }, [size, minimized]);
 
   return (
     <section
-      className={`crt-window${mode === "full" ? " crt-window-full" : ""}`}
+      className={`crt-window${maximized ? " crt-window-full" : ""}`}
       aria-label={title}
+      ref={windowRef}
+      tabIndex={-1}
+      hidden={minimized}
+      inert={minimized}
     >
       <div className="window-bar">
         <div className="window-title">
           <span>{title}</span>
           <WindowControls
-            onMinimize={() => setMode("minimized")}
-            onRestore={() => setMode(mode === "normal" ? "full" : "normal")}
-            onClose={() => {
-              setMode("normal");
-              router.push("/");
+            onMinimize={() => {
+              savedScrollTop.current = scrollRef.current?.scrollTop ?? null;
+              minimizeWindow();
             }}
-            restoreLabel={mode === "normal" ? "Maximize to full screen" : "Restore down"}
+            onToggleSize={() => {
+              savedScrollTop.current = scrollRef.current?.scrollTop ?? null;
+              toggleWindowSize();
+            }}
+            onClose={() => router.push("/")}
+            maximized={maximized}
             closeLabel={`Close ${title} and exit to desktop`}
           />
         </div>
         <nav className="window-crumbs" aria-label="Breadcrumb">
-          <Link href="/" onClick={() => setMode("normal")}>
+          <Link href="/">
             Desktop
           </Link>
           <span className="crumb-sep" aria-hidden="true">&gt;</span>
@@ -45,12 +67,12 @@ export default function Window({ title, children, footRight }: WindowProps) {
         </nav>
       </div>
 
-      <div className="window-scroll" data-lenis-prevent tabIndex={-1}>
+      <div className="window-scroll" ref={scrollRef} data-lenis-prevent tabIndex={-1}>
         {children}
       </div>
 
       <div className="window-foot">
-        <Link href="/" className="ghost-btn" style={{ padding: "2px 9px", fontSize: 15 }} onClick={() => setMode("normal")}>
+        <Link href="/" className="ghost-btn" style={{ padding: "2px 9px", fontSize: 15 }}>
           &lt; Desktop
         </Link>
         <div className="foot-right">{footRight ?? <span>Ready</span>}</div>
