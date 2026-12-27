@@ -1,0 +1,7 @@
+WebPlus IBM VGA 8x16
+Copyright 2016–2020 VileR, The Ultimate Oldschool PC Font Pack v2.2
+Source: https://int10h.org/oldschool-pc-fonts/download/
+License: Creative Commons Attribution-ShareAlike 4.0 International
+https://creativecommons.org/licenses/by-sa/4.0/
+See ibm-vga-license.txt for the license text included in the original pack.
+The WOFF file is redistributed unmodified.

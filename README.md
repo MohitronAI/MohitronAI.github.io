@@ -1,41 +1,39 @@
-# Mohit Portfolio
+# MOHIT.OS — Portfolio
 
-Premium personal portfolio for a software and AI developer.
+Retro CRT desktop portfolio for Mohit Nagarkar (AI/ML Engineer & Backend Developer). Built as a static Next.js export and deployed to GitHub Pages.
 
-## Current stack
-
-- Next.js 16 App Router
+## Stack
+- Next.js 16 (static export)
+- React 19
 - TypeScript
-- Tailwind CSS
+- Tailwind CSS 4
+- Motion / Lenis
 
-## Development
-
+## Local development
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-Validation commands:
-
+## Production build (static export)
 ```bash
-npm run typecheck
-npm run lint
 npm run build
 ```
+This generates the static site in `out/` (GitHub Pages artifact). The postbuild script adds compatibility aliases for exported route payloads.
 
-## SEO configuration
+## Production architecture
+- **Frontend:** GitHub Pages static site (this repository, deployed from `main` via GitHub Actions).
+- **Contact API:** Cloudflare Worker (`https://mohit-portfolio-contact.mohitnagarkar2005.workers.dev/api/contact`).
+- **Email delivery:** Brevo transactional email API (server-side in the Worker; secrets stored as Cloudflare Worker secrets, not in this repo).
 
-Metadata is generated through the Next.js App Router Metadata API. Set
-`NEXT_PUBLIC_SITE_URL` to the verified production origin to enable absolute
-canonical, Open Graph, robots, and sitemap URLs. The GitHub Pages workflow
-sets it to `https://mohitronai.github.io` for production builds. When it is
-unset locally, metadata does not claim a public domain.
-`src/app/robots.ts` and `src/app/sitemap.ts` expose the generated public routes.
+The contact form on GitHub Pages submits JSON to the Cloudflare Worker. GitHub Pages does not run server-side Node/API routes.
 
-## Architecture
+## Content/data
+- Shared portfolio data: `lib/data.ts`
+- Journal content: `lib/journal-data.ts`
+- Master resume: `public/downloads/Mohit_Nagarkar_Master_Resume.pdf`
+- Journal PDFs: `public/journal/`
 
-The app uses server components by default. Interactive navigation, the command palette, and the Project Explorer are isolated client components in `src/components/`; page composition and metadata live in `src/app/`. Global design tokens, the shared `.site-container` alignment utility, and responsive styles are defined in `src/app/globals.css`. Case studies are data-driven and use explicit section layouts for text-only, text-plus-visual, and full-width visual compositions.
-
-## Status
-
-The portfolio includes the responsive homepage, interactive five-project explorer, profile sections, verified contact details, and data-driven case studies for DAgreement, NeuralixAI, and Green Model Advisor. Production-readiness validation uses the commands above.
+## Notes
+- Do not commit `.env.local` or secrets.
+- Keep portfolio copy/claims aligned with source project evidence.
